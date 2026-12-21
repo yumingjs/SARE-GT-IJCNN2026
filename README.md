@@ -12,7 +12,7 @@ Official implementation of the paper:
 
 ## Overview
 
-Corporate credit rating is fundamentally an ordinal classification task, yet existing GNN-based methods largely ignore this structure and rely on metrics insensitive to ordinal violations. **SARE-GT** achieves intrinsic architectural robustness through hierarchical evidence fusion across three tiers:
+Corporate credit rating is an ordinal classification task. **SARE-GT** combines financial features and graph context across three tiers:
 
 | Tier | Name | Mechanism |
 |------|------|-----------|
@@ -29,9 +29,7 @@ Corporate credit rating is fundamentally an ordinal classification task, yet exi
 ## Key Contributions
 
 - **Metric Realignment** – We advocate Quadratic Weighted Kappa (QWK) as the primary metric for ordinal credit-rating evaluation.
-- **Intrinsic Robustness** – Multi-view cross-verification of local and global structural evidence, without explicit noise estimation.
 - **Hierarchical Fusion** – Three-tier evidence fusion architecture with adaptive ExpertGate.
-- **Empirical Validation** – SARE-GT significantly outperforms SOTA baselines, achieving **QWK = 0.9694**.
 
 ## Project Structure
 
@@ -115,18 +113,6 @@ The training script selects a checkpoint by validation QWK and evaluates that ch
 | `--pe_dim` | 16 | Laplacian PE dimension |
 | `--epochs` | 600 | Training epochs |
 | `--lr` | 0.002 | Base learning rate |
-
-## Results
-
-Published performance comparison on the test set (best results in **bold**):
-
-| Model | Accuracy (%) | F1-Macro (%) | QWK |
-|-------|:---:|:---:|:---:|
-| CCR-GNN | 93.25 | 88.74 | 0.9388 |
-| HHGNN | 87.98 | 68.33 | 0.9287 |
-| GDAN | 94.12 | 92.63 | 0.9475 |
-| CoReGraph-CR | 91.64 | 71.71 | 0.9410 |
-| **SARE-GT (Ours)** | **95.15** | **95.05** | **0.9694** |
 
 ## Citation
 
