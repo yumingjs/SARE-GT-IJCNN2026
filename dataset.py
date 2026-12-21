@@ -106,18 +106,29 @@ class CCRPeerNetworkDataset(InMemoryDataset):
     def processed_file_names(self):
         topo_tag = ("_topo" + "".join(self.topo_features)) if self.use_topo else ""
         pe_tag = self.pe_dim if self.use_pe else 0
-        return [f"CCRPeerNetwork_k{self.k_neighbors}_pe{pe_tag}{topo_tag}.pt"]
+        return [f"CCRPeerNetwork_k{self.k_neighbors}_pe{pe_tag}{topo_tag}_splits_v2.pt"]
 
     def download(self):
         pass  # raw data must be placed manually
 
     def process(self):
-        raw = np.load(self.raw_paths[0])
-        train_x, test_x = raw["train_x"], raw["test_x"]
-        train_y, test_y = raw["train_y"], raw["test_y"]
+        with np.load(self.raw_paths[0]) as raw:
+            train_x, test_x = raw["train_x"], raw["test_x"]
+            train_y, test_y = raw["train_y"], raw["test_y"]
+            has_val = "val_x" in raw
+            if has_val != ("val_y" in raw):
+                raise ValueError("Provide both val_x and val_y for an explicit validation split.")
+            val_x = raw["val_x"] if has_val else train_x[:0]
+            val_y = raw["val_y"] if has_val else train_y[:0]
 
-        all_x = np.concatenate([train_x, test_x])
-        all_y = np.concatenate([train_y, test_y])
+        for features, labels in ((train_x, train_y), (val_x, val_y), (test_x, test_y)):
+            if labels.ndim != 1 or len(features) != len(labels):
+                raise ValueError("Each feature array must have one label per row.")
+        if not len(train_x) or not len(test_x) or (has_val and not len(val_x)):
+            raise ValueError("Training, test, and any explicit validation split must be nonempty.")
+
+        all_x = np.concatenate([train_x, val_x, test_x])
+        all_y = np.concatenate([train_y, val_y, test_y])
 
         norm_x = normalize_features(all_x)
 
@@ -157,9 +168,13 @@ class CCRPeerNetworkDataset(InMemoryDataset):
 
         n = len(all_x)
         train_mask = torch.zeros(n, dtype=torch.bool)
+        val_mask = torch.zeros(n, dtype=torch.bool)
         test_mask = torch.zeros(n, dtype=torch.bool)
-        train_mask[:len(train_x)] = True
-        test_mask[len(train_x):] = True
+        val_start = len(train_x)
+        test_start = val_start + len(val_x)
+        train_mask[:val_start] = True
+        val_mask[val_start:test_start] = True
+        test_mask[test_start:] = True
 
         data_obj = Data(
             x=torch.tensor(features, dtype=torch.float),
@@ -167,6 +182,7 @@ class CCRPeerNetworkDataset(InMemoryDataset):
             edge_weight=torch.tensor(edge_weights, dtype=torch.float),
             y=torch.tensor(all_y, dtype=torch.long),
             train_mask=train_mask,
+            val_mask=val_mask,
             test_mask=test_mask,
         )
 

@@ -272,7 +272,7 @@ class SARE_GT(nn.Module):
     * **Tier 1** – Intra-Feature Systemics via learnable meta-graph.
     * **Tier 2** – Local Expert with topology-aware dual-channel GAT.
     * **Tier 3** – Global Expert via multi-layer Graph Transformer.
-    * **Fusion** – Adaptive ExpertGate with gating entropy regularisation.
+    * **Fusion** – Adaptive ExpertGate over the local and global experts.
 
     Args:
         input_dim (int): Raw feature dimension (default: 39).
@@ -309,12 +309,12 @@ class SARE_GT(nn.Module):
         )
         self.local_trust_gats = nn.ModuleList([
             GATConv(hidden_dim, hidden_dim, heads=num_heads, concat=False,
-                    dropout=0.1)
+                    dropout=0.1, edge_dim=1)
             for _ in range(num_layers)
         ])
         self.local_disc_gats = nn.ModuleList([
             GATConv(hidden_dim, hidden_dim, heads=num_heads, concat=False,
-                    dropout=0.1)
+                    dropout=0.1, edge_dim=1)
             for _ in range(num_layers)
         ])
         self.fusion_attentions = nn.ModuleList([
@@ -361,15 +361,16 @@ class SARE_GT(nn.Module):
             nn.Linear(512, output_dim),
         )
 
-    def forward(self, data):
+    def forward(self, data, *, return_gate_weights=False):
         """
         Args:
             data: PyG ``Data`` object with attributes ``x``, ``edge_index``,
                   and optionally ``edge_weight``, ``topo_features``, ``pe``.
+            return_gate_weights: Include the two Local/Global ExpertGate weights.
 
         Returns:
-            tuple: ``(logits, h_fused)`` where *logits* has shape
-            ``[N, output_dim]`` and *h_fused* has shape ``[N, hidden_dim]``.
+            ``(logits, h_fused)`` by default, or
+            ``(logits, h_fused, gate_weights)`` when requested.
         """
         x, edge_index = data.x, data.edge_index
         edge_weight = getattr(data, "edge_weight", None)
@@ -418,4 +419,6 @@ class SARE_GT(nn.Module):
             [h0, h_local, h_global, h_expert_fused], dim=1)
         logits = self.classifier(final_features)
 
+        if return_gate_weights:
+            return logits, h_expert_fused, gate_scores
         return logits, h_expert_fused

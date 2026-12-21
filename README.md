@@ -86,6 +86,8 @@ The `data.npz` file should contain:
 - `train_y`: Training labels `[N_train]`
 - `test_y`: Test labels `[N_test]`
 
+Provide `val_x` and `val_y` together to use a predefined validation split. With the four arrays above, the training script reserves a stratified 15% of the training pool for validation using `--seed` and preserves the supplied test set.
+
 ## Training
 
 ```bash
@@ -99,6 +101,8 @@ python train.py \
     --lr 0.002 \
     --seed 42
 ```
+
+The training script selects a checkpoint by validation QWK and evaluates that checkpoint once on the test set. Add `--gate_output gate_weights.csv` to export test-sample predictive entropy and the local and global ExpertGate weights from the same checkpoint.
 
 ### Key Hyperparameters
 
@@ -114,7 +118,7 @@ python train.py \
 
 ## Results
 
-Performance comparison on the test set (best results in **bold**):
+Published performance comparison on the test set (best results in **bold**):
 
 | Model | Accuracy (%) | F1-Macro (%) | QWK |
 |-------|:---:|:---:|:---:|
