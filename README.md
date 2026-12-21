@@ -6,7 +6,7 @@ Official implementation of the paper:
 >
 > Liangyu Kong, Zhongliang Yang\*, Yisi Wang, and Linna Zhou\*
 >
-> *IJCNN 2026*
+> *IJCNN 2026* · [IEEE Xplore](https://ieeexplore.ieee.org/abstract/document/11728665)
 
 ---
 
@@ -134,7 +134,8 @@ If you find this code useful, please cite our paper:
                for Corporate Credit Rating},
   author    = {Kong, Liangyu and Yang, Zhongliang and Wang, Yisi and Zhou, Linna},
   booktitle = {Proceedings of the International Joint Conference on Neural Networks (IJCNN)},
-  year      = {2026}
+  year      = {2026},
+  doi       = {10.1109/ijcnn69854.2026.11728665}
 }
 ```
 
